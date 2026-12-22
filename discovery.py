@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+import ipaddress
 import platform
 import subprocess
 
@@ -41,10 +42,30 @@ def is_host_alive(ip: str, wait_timeout: float = 3.0):
     return "host is unreachable (timed out)"
 
 
+def subnet_pingsweep(subnet: str):
+  hosts = list(ipaddress.ip_network(subnet, strict=False).hosts())
+  print(f"Scanning {len(hosts)} hosts in {subnet} ...")
+  for i in range(len(hosts)):
+    message = is_host_alive(str(hosts[i]))
+    print(f"{hosts[i]} -> {message}")
+
+
 def main():
-  ip = input("Enter the target IP address: ").strip()
-  message = is_host_alive(ip)
-  print(f"{ip} -> {message}")
+  target = input(
+      "Enter the target IP address or subnet (e.g., 192.168.1.1 or"
+      " 192.168.1.0/24): "
+  ).strip()
+  try:
+    if "/" in target:
+      subnet_pingsweep(target)
+    else:
+      ipaddress.ip_address(target)
+      message = is_host_alive(target)
+      print(f"{target} -> {message}")
+  except ValueError:
+    print(
+        "Invalid input. Please enter a valid IPv4/IPv6 address or CIDR subnet."
+    )
 
 
 if __name__ == "__main__":
